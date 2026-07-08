@@ -1,0 +1,11 @@
+.game-container{
+    width:100%;
+    display:flex;
+    justify-content:center;
+    margin-top:50px;
+}
+
+canvas{
+    border:2px solid #333;
+    background-image:url(https://img.magnific.com/premium-photo/photo-cricket-stadium-night-with-sport-light-background_1053211-1709.jpg?semt=ais_hybrid&w=740&q=80);
+}
