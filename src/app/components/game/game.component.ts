@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, OnInit, AfterViewInit } from '@angular/core';
 import { Cactus } from '../models/cactus';
 import { Dinosaur } from '../models/dinosaur';
 
@@ -7,129 +7,150 @@ import { Dinosaur } from '../models/dinosaur';
   templateUrl: './game.component.html',
   styleUrls: ['./game.component.css']
 })
-export class GameComponent {
+export class GameComponent implements OnInit, AfterViewInit {
+  @ViewChild('gameCanvas') canvas!: ElementRef<HTMLCanvasElement>;
+  ctx!: CanvasRenderingContext2D;
   imageOne = new Image();
   imageTwo = new Image();
-  cactusImageOne = new Image();
-  cactusImageTwo = new Image();
-  @ViewChild('gameCanvas') canvas!: ElementRef<HTMLCanvasElement>
-  ctx!: CanvasRenderingContext2D;
   currentFrame = 0;
   dino = new Dinosaur();
-  cactus = new Cactus();
   frameInterval: any;
-  cactusVisible : boolean = false;
-  score:number = 0;
-  spaceCount  :number = 0;
+  isGameOver = false;
+  cactuses: Cactus[] = [];
+  cactusImage = new Image();
+  score: number = 0;
+  isPaused = false;
+  color: string = '#000000';
+
+  ngOnInit() {
+    setInterval(() => {
+      let randomColor = '#';
+      const letters = '0123456789ABCDEF';
+      for (let i = 0; i < 6; i++) {
+        randomColor += letters[Math.floor(Math.random() * 16)];
+      }
+      this.color = randomColor;
+    }, 1000);
+  }
 
   ngAfterViewInit() {
     this.ctx = this.canvas.nativeElement.getContext('2d')!;
 
     this.imageOne.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAQdfdbA-pzWjT6q9jNLDI3c2L_UqF3cH_ztukLD6Gug&s=10';
-    // this.imageTwo.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAQdfdbA-pzWjT6q9jNLDI3c2L_UqF3cH_ztukLD6Gug&s=10';
-    this.cactusImageOne.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7AcMJcp_CrC3cp61iFh2KVbVUVCMYYOtozuGT44-TfQ&s=10';
-    this.cactusImageTwo.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7AcMJcp_CrC3cp61iFh2KVbVUVCMYYOtozuGT44-TfQ&s=10';
+    this.cactusImage.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7AcMJcp_CrC3cp61iFh2KVbVUVCMYYOtozuGT44-TfQ&s=10';
 
     this.imageOne.onload = () => {
+      this.createCactus();
+      this.startAnimation(); // Start animation frames on load
       this.gameLoop();
     };
-  };
+  }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent) {
     if (event.code === 'Space') {
-      if(this.spaceCount % 2 == 0){
-        this.startAnimation()
-        this.cactusVisible = true;
-        this.spaceCount++;
-      }else{
-        this.stopGame();
-        this.spaceCount++;
-      }
-    }
-  }
-
-  @HostListener('window : keyup',['$event'])
-  onKeyUp(event : KeyboardEvent){
-    if(event.key === 'ArrowUp'){
       event.preventDefault();
+      this.isPaused = !this.isPaused;
+    }
+    if (event.key === 'ArrowUp' && !this.isPaused && !this.isGameOver) {
       this.dino.jump();
     }
   }
 
   drawDino() {
     const image = this.currentFrame === 0 ? this.imageOne : this.imageTwo;
-    this.ctx.drawImage(image,this.dino.x,this.dino.y,this.dino.width,this.dino.height);
+    this.ctx.drawImage(image, this.dino.x, this.dino.y, this.dino.width, this.dino.height);
+  }
+
+  createCactus() {
+    this.cactuses = [
+      new Cactus(900),
+      new Cactus(1400),
+      new Cactus(1900)
+    ];
   }
 
   draw() {
     this.ctx.clearRect(0, 0, 1000, 300);
     this.drawDino();
-    this.drawCactus()
+    this.drawCactus();
   }
 
   drawCactus() {
-    if (!this.cactusVisible) {
-      return;
+    for (const cactus of this.cactuses) {
+      this.ctx.drawImage(
+        this.cactusImage,
+        cactus.x,
+        cactus.y,
+        cactus.width,
+        cactus.height
+      );
     }
-    this.ctx.drawImage(
-      this.cactusImageOne,
-      this.cactus.x,
-      this.cactus.y,
-      this.cactus.width,
-      this.cactus.height
-    );
-    if(this.cactus.x <= 0) this.cactus.x = 800;
   }
 
   update() {
     this.dino.update();
-    this.updateCactus(); 
+    this.updateCactus();
     this.checkCollision();
-    if(this.cactusVisible) this.score++;
+    if (!this.isGameOver) this.score++;
   }
 
   updateCactus() {
-    if(!this.cactusVisible) return;
-    this.cactus.x -= this.cactus.speed;
+    for (const cactus of this.cactuses) {
+      cactus.x -= cactus.speed;
+      if (cactus.x + cactus.width < 0) {
+        cactus.x = 1000;
+      }
+    }
   }
 
   gameLoop = () => {
-    this.draw();
-    this.update()
+    if (!this.isPaused && !this.isGameOver) {
+      this.update();
+      this.draw();
+    }
     requestAnimationFrame(this.gameLoop);
   }
 
   checkCollision() {
-    if (
-      this.dino.x + this.dino.width  < this.cactus.x ||
-      this.dino.x > this.cactus.x + this.cactus.width ||
-      this.dino.y + this.dino.height < this.cactus.y ||
-      this.dino.y > this.cactus.y + this.cactus.height
-    ) { 
-      return;
+    for (const cactus of this.cactuses) {
+      const isColliding =
+        this.dino.x < cactus.x + cactus.width &&
+        this.dino.x + this.dino.width > cactus.x &&
+        this.dino.y < cactus.y + cactus.height &&
+        this.dino.y + this.dino.height > cactus.y;
+
+      if (isColliding) {
+        this.gameOver();
+        return;
+      }
     }
-     this.dino.jump();
-  //   this.score = 0;
-  //   alert('Game Over');
-  //   this.cactus.x = 1000;
-  //   this.cactusVisible = false; 
-  //  clearInterval(this.frameInterval)
   }
 
-  stopGame(){
-    this.cactus.x = this.cactus.x;
-    this.cactusVisible = false; 
-    clearInterval(this.frameInterval)
+  gameOver() {
+    this.isGameOver = true;
+    clearInterval(this.frameInterval);
+     setTimeout(() => {
+      alert('Game Over');
+      this.restartGame();
+    }, 10);
+  }
+
+  restartGame() {
+    this.isGameOver = false;
+    this.score = 0;
+    this.currentFrame = 0;
+    this.dino = new Dinosaur();
+    this.cactuses = [];
+    this.createCactus();
+    this.startAnimation();
   }
 
   startAnimation() {
     clearInterval(this.frameInterval);
     this.frameInterval = setInterval(() => {
-      if (this.currentFrame === 0) {
-        this.currentFrame = 1;
-      } else {
-        this.currentFrame = 0;
+      if (!this.isPaused && !this.isGameOver) {
+        this.currentFrame = this.currentFrame === 0 ? 1 : 0;
       }
     }, 100);
   }

@@ -1,7 +1,11 @@
 export class Cactus {
-  x = 1000;  
-  y = 270;
-  width = 60;
-  height =35;
-  speed = 3;
+
+  constructor(
+    public x: number,
+    public y: number = 270,
+    public width: number = 35,
+    public height: number = 35,
+    public speed: number = 5
+  ) {}
+
 }

@@ -8,11 +8,11 @@ import { GameComponent } from './components/game/game.component';
 @NgModule({
   declarations: [
     AppComponent,
+    GameComponent
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
-    GameComponent
   ],
   providers: [],
   bootstrap: [AppComponent]

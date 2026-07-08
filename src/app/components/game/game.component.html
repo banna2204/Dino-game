@@ -1,5 +1,5 @@
 <div>Your score : {{score}}</div>
-<div class="game-container">
+<div class="game-container" [ngStyle]="{'backgroundColor':color}">
     <canvas
         #gameCanvas
         width="1000"
