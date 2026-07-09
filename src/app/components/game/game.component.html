@@ -1,4 +1,16 @@
-<div>Your score : {{score}}</div>
+<div class="flex">
+    <div>
+        <div>Your score : {{score}}</div>
+        <div>Lives : {{(lives/16).toFixed(0)}}</div>
+    </div>
+    <div>Mode:
+        <select #mode>
+            <option value="cricket">Cricket</option>
+            <option value="dinosour">Dinosour</option>
+        </select>
+        <button (click)="onModeChange(mode)">change play mode</button>
+    </div>
+</div>
 <div class="game-container" [ngStyle]="{'backgroundColor':color}">
     <canvas
         #gameCanvas
